@@ -1,39 +1,65 @@
 ///////////////////////////////////////////////////////////////////////////////
 //    
-//    Company:          Xilinx
+//    Company:          AMD
 //    Engineer:         Jim Tatsukawa
-//    Date:             7/30/2014
-//    Design Name:      MMCME2 DRP
-//    Module Name:      mmcme2_drp_func.h
-//    Version:          1.04
-//    Target Devices:   UltraScale Architecture || MMCM 
-//    Tool versions:    2014.3
+//    Date:             6/15/2015
+//    Design Name:      PLLE3 DRP
+//    Module Name:      plle3_drp_func.h
+//    Version:          1.10
+//    Target Devices:   UltraScale Architecture
+//    Tool versions:    2015.1
 //    Description:      This header provides the functions necessary to  
-//                      calculate the DRP register values for the V6 MMCM.
+//                      calculate the DRP register values for the V6 PLL.
 //                      
-//	Revision Notes:	3/22 - Updating lookup_low/lookup_high (CR)
-//				4/13 - Fractional divide function in mmcm_frac_count_calc function. CRS610807
+//	Revision Notes:	8/11 - PLLE3 updated for PLLE3 file 4564419
+//	Revision Notes:	6/15 - pll_filter_lookup fixed for max M of 19
+//                         PM_Rise bits have been removed for PLLE3
 // 
-//    Disclaimer:  XILINX IS PROVIDING THIS DESIGN, CODE, OR
-//                 INFORMATION "AS IS" SOLELY FOR USE IN DEVELOPING
-//                 PROGRAMS AND SOLUTIONS FOR XILINX DEVICES.  BY
-//                 PROVIDING THIS DESIGN, CODE, OR INFORMATION AS
-//                 ONE POSSIBLE IMPLEMENTATION OF THIS FEATURE,
-//                 APPLICATION OR STANDARD, XILINX IS MAKING NO
-//                 REPRESENTATION THAT THIS IMPLEMENTATION IS FREE
-//                 FROM ANY CLAIMS OF INFRINGEMENT, AND YOU ARE
-//                 RESPONSIBLE FOR OBTAINING ANY RIGHTS YOU MAY
-//                 REQUIRE FOR YOUR IMPLEMENTATION.  XILINX
-//                 EXPRESSLY DISCLAIMS ANY WARRANTY WHATSOEVER WITH
-//                 RESPECT TO THE ADEQUACY OF THE IMPLEMENTATION,
-//                 INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OR
-//                 REPRESENTATIONS THAT THIS IMPLEMENTATION IS FREE
-//                 FROM CLAIMS OF INFRINGEMENT, IMPLIED WARRANTIES
-//                 OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-//                 PURPOSE.
-// 
-//                 (c) Copyright 2009-2010 Xilinx, Inc.
-//                 All rights reserved.
+// (c) Copyright 2009-2010, 2023 Advanced Micro Devices, Inc. All rights reserved.
+//
+// This file contains confidential and proprietary information
+// of AMD and is protected under U.S. and international copyright
+// and other intellectual property laws.
+//
+// DISCLAIMER
+// This disclaimer is not a license and does not grant any
+// rights to the materials distributed herewith. Except as
+// otherwise provided in a valid license issued to you by
+// AMD, and to the maximum extent permitted by applicable
+// law: (1) THESE MATERIALS ARE MADE AVAILABLE "AS IS" AND
+// WITH ALL FAULTS, AND AMD HEREBY DISCLAIMS ALL WARRANTIES
+// AND CONDITIONS, EXPRESS, IMPLIED, OR STATUTORY, INCLUDING
+// BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, NON-
+// INFRINGEMENT, OR FITNESS FOR ANY PARTICULAR PURPOSE; and
+// (2) AMD shall not be liable (whether in contract or tort,
+// including negligence, or under any other theory of
+// liability) for any loss or damage of any kind or nature
+// related to, arising under or in connection with these
+// materials, including for any direct, or any indirect,
+// special, incidental, or consequential loss or damage
+// (including loss of data, profits, goodwill, or any type of
+// loss or damage suffered as a result of any action brought
+// by a third party) even if such damage or loss was
+// reasonably foreseeable or AMD had been advised of the
+// possibility of the same.
+//
+// CRITICAL APPLICATIONS
+// AMD products are not designed or intended to be fail-
+// safe, or for use in any application requiring fail-safe
+// performance, such as life-support or safety devices or
+// systems, Class III medical devices, nuclear facilities,
+// applications related to the deployment of airbags, or any
+// other applications that could lead to death, personal
+// injury, or severe property or environmental damage
+// (individually and collectively, "Critical
+// Applications"). Customer assumes the sole risk and
+// liability of any use of AMD products in Critical
+// Applications, subject only to applicable laws and
+// regulations governing limitations on product liability.
+//
+// THIS COPYRIGHT NOTICE AND DISCLAIMER MUST BE RETAINED AS
+// PART OF THIS FILE AT ALL TIMES.
+////////////////////////////////////////////////////////////
 // 
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -234,250 +260,106 @@ function [39:0] mmcm_pll_lock_lookup
       input [6:0] divide // Max divide is 64
    );
    
-   reg [2559:0]   lookup;
+   reg [759:0]   lookup;
    
    begin
       lookup = {
          // This table is composed of:
          // LockRefDly_LockFBDly_LockCnt_LockSatHigh_UnlockCnt
-         40'b00110_00110_1111101000_1111101001_0000000001,
-         40'b00110_00110_1111101000_1111101001_0000000001,
-         40'b01000_01000_1111101000_1111101001_0000000001,
-         40'b01011_01011_1111101000_1111101001_0000000001,
-         40'b01110_01110_1111101000_1111101001_0000000001,
-         40'b10001_10001_1111101000_1111101001_0000000001,
-         40'b10011_10011_1111101000_1111101001_0000000001,
-         40'b10110_10110_1111101000_1111101001_0000000001,
-         40'b11001_11001_1111101000_1111101001_0000000001,
-         40'b11100_11100_1111101000_1111101001_0000000001,
-         40'b11111_11111_1110000100_1111101001_0000000001,
-         40'b11111_11111_1100111001_1111101001_0000000001,
-         40'b11111_11111_1011101110_1111101001_0000000001,
-         40'b11111_11111_1010111100_1111101001_0000000001,
-         40'b11111_11111_1010001010_1111101001_0000000001,
-         40'b11111_11111_1001110001_1111101001_0000000001,
-         40'b11111_11111_1000111111_1111101001_0000000001,
-         40'b11111_11111_1000100110_1111101001_0000000001,
-         40'b11111_11111_1000001101_1111101001_0000000001,
-         40'b11111_11111_0111110100_1111101001_0000000001,
-         40'b11111_11111_0111011011_1111101001_0000000001,
-         40'b11111_11111_0111000010_1111101001_0000000001,
-         40'b11111_11111_0110101001_1111101001_0000000001,
-         40'b11111_11111_0110010000_1111101001_0000000001,
-         40'b11111_11111_0110010000_1111101001_0000000001,
-         40'b11111_11111_0101110111_1111101001_0000000001,
-         40'b11111_11111_0101011110_1111101001_0000000001,
-         40'b11111_11111_0101011110_1111101001_0000000001,
-         40'b11111_11111_0101000101_1111101001_0000000001,
-         40'b11111_11111_0101000101_1111101001_0000000001,
-         40'b11111_11111_0100101100_1111101001_0000000001,
-         40'b11111_11111_0100101100_1111101001_0000000001,
-         40'b11111_11111_0100101100_1111101001_0000000001,
-         40'b11111_11111_0100010011_1111101001_0000000001,
-         40'b11111_11111_0100010011_1111101001_0000000001,
-         40'b11111_11111_0100010011_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001,
-         40'b11111_11111_0011111010_1111101001_0000000001
+         40'b00110_00110_1111101000_1111101001_0000000001, //1  
+         40'b00110_00110_1111101000_1111101001_0000000001, //2
+         40'b01000_01000_1111101000_1111101001_0000000001, //3
+         40'b01011_01011_1111101000_1111101001_0000000001, //4
+         40'b01110_01110_1111101000_1111101001_0000000001, //5
+         40'b10001_10001_1111101000_1111101001_0000000001, //6
+         40'b10011_10011_1111101000_1111101001_0000000001, //7
+         40'b10110_10110_1111101000_1111101001_0000000001, //8
+         40'b11001_11001_1111101000_1111101001_0000000001, //9
+         40'b11100_11100_1111101000_1111101001_0000000001, //10
+         40'b11111_11111_1110000100_1111101001_0000000001, //11
+         40'b11111_11111_1100111001_1111101001_0000000001, //12
+         40'b11111_11111_1011101110_1111101001_0000000001, //13
+         40'b11111_11111_1010111100_1111101001_0000000001, //14
+         40'b11111_11111_1010001010_1111101001_0000000001, //15
+         40'b11111_11111_1001110001_1111101001_0000000001, //16
+         40'b11111_11111_1000111111_1111101001_0000000001, //17
+         40'b11111_11111_1000100110_1111101001_0000000001, //18
+         40'b11111_11111_1000001101_1111101001_0000000001 //19
+         
       };
       
       // Set lookup_entry with the explicit bits from lookup with a part select
-      mmcm_pll_lock_lookup = lookup[ ((64-divide)*40) +: 40];
+      mmcm_pll_lock_lookup = lookup[ ((19-divide)*40) +: 40];
    `ifdef DEBUG
       $display("lock_lookup: %b", mmcm_pll_lock_lookup);
    `endif
    end
 endfunction
 
-// This function takes the divide value and the bandwidth setting of the MMCM
-//  and outputs the digital filter settings necessary.
+// This function takes the divide value and the bandwidth setting of the PLL
+//  and outputs the digital filter settings necessary. Removing bandwidth setting for PLLE3.
 function [9:0] mmcm_pll_filter_lookup
    (
-      input [6:0] divide, // Max divide is 64
-      input [8*9:0] BANDWIDTH
+      input [6:0] divide // Max divide is 19
    );
    
-   reg [639:0] lookup_low;
-   reg [639:0] lookup_high;
-   
+   reg [639:0] lookup;
    reg [9:0] lookup_entry;
    
    begin
-      lookup_low = {
+
+      lookup = {
          // CP_RES_LFHF
-         10'b0010_1111_11,
-         10'b0010_1111_11,
-         10'b0010_1111_11,
-         10'b0010_1111_11,
-         10'b0010_1111_11,
-         10'b0010_1111_11,
-         10'b0010_0111_11,
-         10'b0010_0111_11,
-         10'b0010_0111_11,
-         10'b0010_1101_11,
-         10'b0010_1101_11,
-         10'b0010_1101_11,
-         10'b0010_0011_11,
-         10'b0010_0101_11,
-         10'b0010_0101_11,
-         10'b0010_0101_11,
-         10'b0010_1001_11,
-         10'b0010_1001_11,
-         10'b0010_1110_11,
-         10'b0010_1110_11,
-         10'b0010_1110_11,
-         10'b0010_1110_11,
-         10'b0010_1110_11,
-         10'b0010_1110_11,
-         10'b0010_0001_11,
-         10'b0010_0001_11,
-         10'b0010_0001_11,
-         10'b0010_0001_11,
-         10'b0010_0001_11,
-         10'b0010_0110_11,
-         10'b0010_0110_11,
-         10'b0010_0110_11,
-         10'b0010_0110_11,
-         10'b0010_0110_11,
-         10'b0010_0110_11,
-         10'b0010_0110_11,
-         10'b0010_0110_11,
-         10'b0010_0110_11,
-         10'b0010_0110_11,
-         10'b0010_1010_11,
-         10'b0010_1010_11,
-         10'b0010_1010_11,
-         10'b0010_1010_11,
-         10'b0010_1010_11,
-         10'b0010_1010_11,
-         10'b0010_1010_11,
-         10'b0010_1010_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11,
-         10'b0010_1100_11
+         10'b0010_1111_01, //1
+         10'b0010_0011_11, //2
+         10'b0011_0011_11, //3
+         10'b0010_0001_11, //4
+         10'b0010_0110_11, //5
+         10'b0010_1010_11, //6
+         10'b0010_1010_11, //7
+         10'b0011_0110_11, //8
+         10'b0010_1100_11, //9
+         10'b0010_1100_11, //10
+         10'b0010_1100_11, //11
+         10'b0010_0010_11, //12
+         10'b0011_1100_11, //13
+         10'b0011_1100_11, //14
+         10'b0011_1100_11, //15
+         10'b0011_1100_11, //16
+         10'b0011_0010_11, //17
+         10'b0011_0010_11, //18
+         10'b0011_0010_11 //19
       };
       
-      lookup_high = {
-         // CP_RES_LFHF
-         10'b0010_1111_11,
-         10'b0010_1111_11,
-         10'b0010_1011_11,
-         10'b0011_1111_11,
-         10'b0100_1111_11,
-         10'b0100_1111_11,
-         10'b0101_1111_11,
-         10'b0110_1111_11,
-         10'b0111_1111_11,
-         10'b0111_1111_11,
-         10'b1100_1111_11,
-         10'b1101_1111_11,
-         10'b1110_1111_11,
-         10'b1111_1111_11,
-         10'b1111_1111_11,
-         10'b1110_0111_11,
-         10'b1110_1011_11,
-         10'b1111_0111_11,
-         10'b1111_1011_11,
-         10'b1111_1011_11,
-         10'b1110_1101_11,
-         10'b1111_1101_11,
-         10'b1111_1101_11,
-         10'b1111_0011_11,
-         10'b1111_0011_11,
-         10'b1111_0011_11,
-         10'b1110_0101_11,
-         10'b1110_0101_11,
-         10'b1110_0101_11,
-         10'b1111_0101_11,
-         10'b1111_0101_11,
-         10'b1111_0101_11,
-         10'b1111_1001_11,
-         10'b1111_1001_11,
-         10'b1111_1001_11,
-         10'b1111_1001_11,
-         10'b1111_1001_11,
-         10'b1110_1110_11,
-         10'b1110_1110_11,
-         10'b1110_1110_11,
-         10'b1110_1110_11,
-         10'b1111_1110_11,
-         10'b1111_1110_11,
-         10'b1111_1110_11,
-         10'b1111_1110_11,
-         10'b1111_1110_11,
-         10'b1111_1110_11,
-         10'b1111_1110_11,
-         10'b1110_0001_11,
-         10'b1110_0001_11,
-         10'b1110_0001_11,
-         10'b1110_0001_11,
-         10'b1110_0001_11,
-         10'b1100_0110_11,
-         10'b1100_0110_11,
-         10'b1100_0110_11,
-         10'b1100_0110_11,
-         10'b1100_0110_11,
-         10'b1100_0110_11,
-         10'b1100_0110_11,
-         10'b1100_1010_11,
-         10'b1100_1010_11,
-         10'b1100_1010_11,
-         10'b1100_1010_11
-      };
-      
-      // Set lookup_entry with the explicit bits from lookup with a part select
-      if(BANDWIDTH == "LOW") begin
-         // Low Bandwidth
-         mmcm_pll_filter_lookup = lookup_low[ ((64-divide)*10) +: 10];
-      end else begin
-         // High or optimized bandwidth
-         mmcm_pll_filter_lookup = lookup_high[ ((64-divide)*10) +: 10];
-      end
+         mmcm_pll_filter_lookup = lookup [ ((19-divide)*10) +: 10];
       
    `ifdef DEBUG
       $display("filter_lookup: %b", mmcm_pll_filter_lookup);
    `endif
    end
 endfunction
+
+// This function set the CLKOUTPHY divide settings to match
+// the desired CLKOUTPHY_MODE setting. To create VCO_X2, then
+// the CLKOUTPHY will be set to 2'b00 since the VCO is internally
+// doubled and 2'b00 will represent divide by 1. Similarly "VCO" // will need to divide the doubled clock VCO clock frequency by // 2 therefore 2'b01 will match a divide by 2.And VCO_HALF will // need to divide the doubled VCO by 4, therefore 2'b10
+function [9:0] mmcm_pll_clkoutphy_calc
+   (
+      input [8*9:0] CLKOUTPHY_MODE
+   );
+
+      if(CLKOUTPHY_MODE == "VCO_X2") begin
+         mmcm_pll_clkoutphy_calc= 2'b00;
+      end else if(CLKOUTPHY_MODE == "VCO") begin
+         mmcm_pll_clkoutphy_calc= 2'b01;
+      end else if(CLKOUTPHY_MODE == "CLKIN") begin
+         mmcm_pll_clkoutphy_calc= 2'b11;
+      end else begin // Assume "VCO_HALF"
+         mmcm_pll_clkoutphy_calc= 2'b10;
+      end
+      
+endfunction
+
 
 // This function takes in the divide, phase, and duty cycle
 // setting to calculate the upper and lower counter registers.
@@ -519,7 +401,7 @@ function [37:0] mmcm_pll_count_calc
       $display("div:%d dc:%d phase:%d ht:%d lt:%d ed:%d nc:%d mx:%d dt:%d pm:%d",
          divide, duty_cycle, phase, div_calc[11:6], div_calc[5:0], 
          div_calc[13], div_calc[12], 
-         phase_calc[16:15], phase_calc[5:0], phase_calc[14:12]);
+         phase_calc[16:15], phase_calc[5:0], 3'b000);//Removed PM_Rise bits
    `endif
       
       mmcm_pll_count_calc =
@@ -538,7 +420,7 @@ endfunction
 // for fractional multiply/divide functions.
 //
 // 
-function [37:0] mmcm_frac_count_calc
+function [37:0] mmcm_pll_frac_count_calc
    (
       input [7:0] divide, // Max divide is 128
       input signed [31:0] phase,
@@ -587,7 +469,7 @@ function [37:0] mmcm_frac_count_calc
 
    begin
 	`ifdef DEBUG
-			$display("mmcm_frac_count_calc- divide:%h, phase:%d, duty_cycle:%d",
+			$display("mmcm_pll_frac_count_calc- divide:%h, phase:%d, duty_cycle:%d",
 				divide, phase, duty_cycle);
 	`endif
    
@@ -634,7 +516,7 @@ function [37:0] mmcm_frac_count_calc
 	pm_fall =  {odd[6:0],2'b00} + {6'h00, clkout0_divide_frac[2:1]}; // using >> instead of clkout0_divide_frac / 2 
 	pm_rise = 0; //0
     
-	wf_fall_frac = ((odd_and_frac >=2) && (odd_and_frac <=9)) || ((clkout0_divide_frac == 1) && (clkout0_divide_int == 2));//CRS610807
+	wf_fall_frac = (odd_and_frac >=2) && (odd_and_frac <=9);//IF(odd_and_frac>=2,IF(odd_and_frac <= 9,1,0),0)
 	wf_rise_frac = (odd_and_frac >=1) && (odd_and_frac <=8);//IF(odd_and_frac>=1,IF(odd_and_frac <= 8,1,0),0)
 
 
@@ -656,16 +538,18 @@ function [37:0] mmcm_frac_count_calc
 	div_calc	= mmcm_pll_divider(divide, duty_cycle); //Use to determine edge[7], no count[6]
 	phase_calc	= mmcm_pll_phase(divide, phase);// returns{mx[1:0], phase_mux[2:0], delay_time[5:0]}
 		
-      mmcm_frac_count_calc[37:0] =
+      mmcm_pll_frac_count_calc[37:0] =
          {		2'b00, pm_fall_frac_filtered[2:0], wf_fall_frac,
 			1'b0, clkout0_divide_frac[2:0], 1'b1, wf_rise_frac, phase_calc[10:9], div_calc[13:12], dt[5:0], 
-			pm_rise_frac_filtered[2], pm_rise_frac_filtered[1], pm_rise_frac_filtered[0], 1'b0, ht_frac[5:0], lt_frac[5:0]
+			3'b000, 1'b0, ht_frac[5:0], lt_frac[5:0] //Removed PM_Rise bits
+//			pm_rise_frac_filtered[2], pm_rise_frac_filtered[1], pm_rise_frac_filtered[0], 1'b0, ht_frac[5:0], lt_frac[5:0]
 		} ;
 
    `ifdef DEBUG
-      $display("-%d.%d p%d>>  :DADDR_9_15 frac30to28.frac_en.wf_r_frac.dt:%b%d%d_%b:DADDR_7_13 pm_f_frac_filtered_29to27.wf_f_frac_26:%b%d:DADDR_8_14.pm_r_frac_filt_15to13.ht_frac.lt_frac:%b%b%b:", divide, frac, phase, clkout0_divide_frac, 1, wf_rise_frac, dt, pm_fall_frac_filtered, wf_fall_frac, pm_rise_frac_filtered, ht_frac, lt_frac);
+      $display("-%d.%d p%d>>  :DADDR_9_15 frac30to28.frac_en.wf_r_frac.dt:%b%d%d_%b:DADDR_7_13 pm_f_frac_filtered_29to27.wf_f_frac_26:%b%d:DADDR_8_14.pm_r_frac_filt_15to13.ht_frac.lt_frac:%b%b%b:", divide, frac, phase, clkout0_divide_frac, 1, wf_rise_frac, dt, pm_fall_frac_filtered, wf_fall_frac, 3'b000, ht_frac, lt_frac);
    `endif
 
    end
 endfunction
+
 
